@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spring bouquet</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg1:#4b2a85;--bg2:#14573f;--ink:#f3ecf7;--muted:#abc7b8;--panel:rgba(255,255,255,.09);--line:rgba(255,255,255,.22);color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg1:#e3d6f7;--bg2:#cbe9d6;--ink:#1c3a2d;--muted:#46665a;--panel:rgba(255,255,255,.65);--line:rgba(28,58,45,.28);color-scheme:light}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;min-height:100%}
+body{background:#513963;
+font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px 28px;min-height:100vh}
+h1{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:600;margin:6px 0 4px;text-align:center;letter-spacing:-.01em}
+p.sub{margin:0 0 6px;color:var(--muted);text-align:center;max-width:46ch}
+svg{width:min(94vw,480px);height:auto;max-width:100%;touch-action:manipulation;overflow:visible}
+#flowers g[role=button]{cursor:pointer;outline:none}
+#flowers g[role=button]:focus-visible{filter:drop-shadow(0 0 6px #fff)}
+#cap{display:none}
+.panel{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 16px;max-width:560px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label{display:flex;align-items:center;gap:8px}
+input[type=range]{width:120px;accent-color:#b48cf2}
+.sw{width:26px;height:26px;padding:0;border-radius:50%}
+.sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1 style="font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif">Hi baby Chaichai! This is for youuu!!</h1>
+<p class="sub">This may be small and simple but it's built to kinda cheer u up when ur down or struggling hehe. I love you so much!!!</p>
+
+<svg id="stage" viewBox="0 0 600 680" role="group" aria-label="Bouquet of gerberas, blue tulips, pink roses and sunflowers">
+  <g id="leaves"></g>
+  <g id="flowers"></g>
+  <path d="M205,490 L395,490 L336,660 L264,660Z" fill="#e6dcf0"/>
+  <path d="M300,490 L300,660" stroke="#cdbfdd" stroke-width="2"/>
+  <path d="M205,490 L300,545 L395,490" fill="#d6c8e6"/>
+  <path d="M222,507 L378,507 L372,531 L228,531Z" id="band" fill="#f4c542"/>
+  <g id="bow" fill="#f4c542">
+    <path d="M300,519 C268,486 240,508 260,532 C276,536 291,530 300,519Z"/>
+    <path d="M300,519 C332,486 360,508 340,532 C324,536 309,530 300,519Z"/>
+    <path d="M296,525 L278,566 L292,560 L298,574Z"/>
+    <path d="M304,525 L322,566 L308,560 L302,574Z"/>
+    <circle cx="300" cy="521" r="8"/>
+  </g>
+  <g id="fall"></g>
+</svg>
+
+<div class="panel">
+  <label>Wind <input id="wind" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Wind strength"></label>
+  <button id="gust">Gust</button>
+  <button id="addG">Add gerbera</button>
+  <button id="addT">Add tulip</button>
+  <button id="addR">Add rose</button>
+  <button id="addS">Add sunflower</button>
+  <button id="reset">Reset</button>
+  <span style="display:flex;gap:8px;align-items:center">Ribbon
+    <button class="sw" data-c="#f4c542" style="background:#f4c542" aria-label="Gold ribbon" aria-pressed="true"></button>
+    <button class="sw" data-c="#e8456b" style="background:#e8456b" aria-label="Red ribbon" aria-pressed="false"></button>
+    <button class="sw" data-c="#4aa3c7" style="background:#4aa3c7" aria-label="Blue ribbon" aria-pressed="false"></button>
+  </span>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const layer=$('flowers'), fall=$('fall');
+const BASE={x:300,y:575};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const MAX=22;
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+
+let flowers=[], petals=[], wind=.4, gust=0;
+
+// leaves behind the stems
+[[-62,1],[-38,1.1],[-14,.9],[16,.95],[40,1.1],[64,1]].forEach(([a,s])=>{
+  el('path',{d:'M0,0 C-30,-30 -40,-80 -20,-120 C14,-80 22,-30 0,0Z',fill:'#3f8a58',
+    transform:`translate(${BASE.x} ${BASE.y}) rotate(${a}) scale(${s*1.25})`},$('leaves'));
+});
+
+function makeGerbera(head,f){
+  f.spin=el('g',{},head);
+  for(let i=0;i<22;i++) el('ellipse',{cx:0,cy:-38,rx:6.5,ry:27,fill:'#8a55dc',transform:`rotate(${i*360/22})`},f.spin);
+  for(let i=0;i<16;i++) el('ellipse',{cx:0,cy:-26,rx:6,ry:19,fill:'#b48cf2',transform:`rotate(${i*360/16+11})`},f.spin);
+  el('circle',{r:13,fill:'#2a1448'},head);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;el('circle',{cx:Math.cos(a)*7.5,cy:Math.sin(a)*7.5,r:2,fill:'#f2c94c'},head)}
+  el('circle',{r:3,fill:'#f2c94c'},head);
+}
+function makeTulip(head,f){
+  el('path',{d:'M-10,12 C-26,-20 -16,-52 0,-62 C16,-52 26,-20 10,12Z',fill:'#1f3f8f'},head);
+  f.L=el('g',{},head); el('path',{d:'M0,12 C-30,0 -30,-40 -12,-68 C-6,-50 -2,-20 0,12Z',fill:'#3b7be0'},f.L);
+  f.R=el('g',{},head); el('path',{d:'M0,12 C30,0 30,-40 12,-68 C6,-50 2,-20 0,12Z',fill:'#3b7be0'},f.R);
+  el('path',{d:'M0,-72 C-24,-50 -26,-6 0,14 C26,-6 24,-50 0,-72Z',fill:'#8fc1ff'},head);
+  el('path',{d:'M-4,-62 C-13,-40 -11,-16 -2,4',stroke:'#fff',opacity:.4,fill:'none','stroke-width':3,'stroke-linecap':'round'},head);
+}
+
+function makeRose(head,f){
+  f.spin=el('g',{},head);
+  const layers=[[6,20,24,'#e8588f'],[5,16,15,'#f06aa0'],[4,12,8,'#f783b2']];
+  layers.forEach(([n,r,d,c],li)=>{
+    for(let i=0;i<n;i++) el('circle',{cx:0,cy:-d,r,fill:c,stroke:'#c93a74','stroke-width':1,transform:`rotate(${i*360/n+li*20})`},f.spin);
+  });
+  el('circle',{r:11,fill:'#ff9cc3',stroke:'#c93a74','stroke-width':1},f.spin);
+  el('path',{d:'M0,0 C4,-5 9,-1 6,4 C3,8 -5,6 -5,0 C-5,-7 3,-10 9,-6',stroke:'#c93a74','stroke-width':1.6,fill:'none','stroke-linecap':'round'},f.spin);
+}
+function makeSunflower(head,f){
+  f.spin=el('g',{},head);
+  for(let i=0;i<24;i++) el('ellipse',{cx:0,cy:-42,rx:7,ry:24,fill:'#f2b705',transform:`rotate(${i*15})`},f.spin);
+  for(let i=0;i<24;i++) el('ellipse',{cx:0,cy:-36,rx:6,ry:20,fill:'#ffd93d',transform:`rotate(${i*15+7.5})`},f.spin);
+  el('circle',{r:20,fill:'#5a3a1a'},head);
+  for(let i=1;i<46;i++){
+    const a=i*137.5*Math.PI/180, d=2.6*Math.sqrt(i);
+    el('circle',{cx:Math.cos(a)*d,cy:Math.sin(a)*d,r:1.4,fill:'#2f1d0c'},head);
+  }
+}
+const KINDS={
+  g:{name:'Purple gerbera',hint:'tap to spin',make:makeGerbera,size:[.82,.95],petals:['#8a55dc','#b48cf2']},
+  t:{name:'Blue tulip',hint:'tap to open or close',make:makeTulip,size:[.9,1.05],petals:['#3b7be0','#8fc1ff']},
+  r:{name:'Pink rose',hint:'tap to spin',make:makeRose,size:[.9,1.05],petals:['#e8588f','#ff9cc3']},
+  s:{name:'Sunflower',hint:'tap to spin',make:makeSunflower,size:[.75,.88],petals:['#f2b705','#ffd93d']}
+};
+
+function addFlower(type,hx,hy){
+  const k=KINDS[type];
+  const f={type,hx,hy,s:rnd(k.size[0],k.size[1]),tilt:rnd(-12,12),speed:rnd(.7,1.3),phase:rnd(0,6.28),
+    open:0,openT:0,spinA:rnd(0,360),spinV:0,hover:0,hoverT:0,a:0};
+  f.name=k.name;
+  f.hint=k.hint;
+  f.g=el('g',{role:'button',tabindex:0,'aria-label':f.name+', '+f.hint});
+  const ey=hy+(type==='t'?14*f.s:0);
+  el('path',{d:`M${BASE.x},${BASE.y} Q${BASE.x+(hx-BASE.x)*.12},${(BASE.y+hy)/2} ${hx},${ey}`,stroke:'#4f9a63',
+    'stroke-width':5,'stroke-linecap':'round',fill:'none'},f.g);
+  f.head=el('g',{},f.g);
+  k.make(f.head,f);
+  f.g.addEventListener('pointerenter',()=>{f.hoverT=1});
+  f.g.addEventListener('pointerleave',()=>{f.hoverT=0});
+  f.g.addEventListener('focus',()=>{f.hoverT=1});
+  f.g.addEventListener('blur',()=>{f.hoverT=0});
+  f.g.addEventListener('click',()=>bloom(f));
+  f.g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();bloom(f)}});
+  flowers.push(f);
+  flowers.sort((a,b)=>a.hy-b.hy).forEach(x=>layer.appendChild(x.g));
+}
+
+function bloom(f){
+  if(f.type!=='t') f.spinV=16; else f.openT=f.openT?0:1;
+  const r=f.a*Math.PI/180, dx=f.hx-BASE.x, dy=f.hy-BASE.y;
+  const px=BASE.x+dx*Math.cos(r)-dy*Math.sin(r), py=BASE.y+dx*Math.sin(r)+dy*Math.cos(r);
+  const cols=KINDS[f.type].petals;
+  for(let i=0;i<7;i++){
+    const e=el('ellipse',{rx:4.5,ry:9,fill:cols[i%2]},fall);
+    petals.push({e,x:px+rnd(-12,12),y:py+rnd(-12,12),vx:rnd(-1.2,1.2),vy:rnd(-2.2,-.4),r:rnd(0,360),vr:rnd(-6,6)});
+  }
+}
+
+function frame(ms){
+  const t=ms/1000, w=wind+gust;
+  gust*=.985;
+  for(const f of flowers){
+    f.a=Math.sin(t*f.speed+f.phase)*w*5+Math.sin(t*f.speed*2.3+f.phase)*w*1.5;
+    f.g.setAttribute('transform',`rotate(${f.a.toFixed(2)} ${BASE.x} ${BASE.y})`);
+    f.hover+=(f.hoverT-f.hover)*.15;
+    f.head.setAttribute('transform',`translate(${f.hx} ${f.hy}) rotate(${f.tilt}) scale(${(f.s*(1+.12*f.hover)).toFixed(3)})`);
+    if(f.type!=='t'){
+      f.spinV*=.96; f.spinA+=f.spinV+.06;
+      f.spin.setAttribute('transform',`rotate(${f.spinA.toFixed(1)})`);
+    }else{
+      f.open+=(f.openT-f.open)*.1;
+      f.L.setAttribute('transform',`rotate(${(-f.open*30).toFixed(1)} 0 12)`);
+      f.R.setAttribute('transform',`rotate(${(f.open*30).toFixed(1)} 0 12)`);
+    }
+  }
+  petals=petals.filter(p=>{
+    p.vy+=.12; p.x+=p.vx+Math.sin(t*3+p.r)*.4; p.y+=p.vy; p.r+=p.vr;
+    p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)})`);
+    if(p.y>670){p.e.remove();return false}
+    return true;
+  });
+  requestAnimationFrame(frame);
+}
+
+function build(){
+  flowers.forEach(f=>f.g.remove()); flowers=[];
+  [['t',300,150],['s',205,225],['s',395,222],['r',252,250],['r',350,255],['g',160,340],['g',440,340],['t',235,355],['t',365,360],['s',300,345]]
+    .forEach(([t,x,y])=>addFlower(t,x,y));
+}
+
+$('wind').addEventListener('input',e=>{wind=+e.target.value});
+$('gust').addEventListener('click',()=>{gust=1.4;$('cap').textContent='Here comes a gust'});
+$('addG').addEventListener('click',()=>add('g'));
+$('addT').addEventListener('click',()=>add('t'));
+$('addR').addEventListener('click',()=>add('r'));
+$('addS').addEventListener('click',()=>add('s'));
+function add(t){
+  if(flowers.length>=MAX){$('cap').textContent='The bouquet is full';return}
+  addFlower(t,rnd(150,450),rnd(140,380));
+  $('cap').textContent=flowers.length+' flowers in the bouquet';
+}
+$('reset').addEventListener('click',()=>{build();$('cap').textContent='Bouquet reset'});
+document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('band').setAttribute('fill',b.dataset.c); $('bow').setAttribute('fill',b.dataset.c);
+}));
+
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){wind=.1;$('wind').value=.1}
+build();
+requestAnimationFrame(frame);
+</script>
+<h6 style="font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif">I needed ai to help me build this since most of the features here aren't discussed to us yet but its modified and specially made for you naman na. <p>I just want to make something for u hehe. Sorryyy</p></h6>
+</body>
+</html>
